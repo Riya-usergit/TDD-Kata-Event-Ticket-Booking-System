@@ -299,3 +299,32 @@ def test_search_edge_cases_and_keyword_query(
         headers=user_headers,
     )
     assert bad_date_format.status_code == 422
+
+
+def test_admin_can_auto_generate_unique_event_code(
+    client: TestClient,
+    admin_headers: dict[str, str],
+    user_headers: dict[str, str],
+) -> None:
+    # Non-admin cannot generate codes
+    assert client.get("/api/events/generate-code", headers=user_headers).status_code == 403
+
+    gen_res = client.get("/api/events/generate-code?category=concert", headers=admin_headers)
+    assert gen_res.status_code == 200
+    generated_code = gen_res.json()["event_code"]
+    assert generated_code.startswith("EVT-CON-")
+
+    # Creating an event without event_code auto-generates a unique code
+    payload = make_event_payload(name="Auto-Coded Event")
+    del payload["event_code"]
+    create_res = client.post("/api/events", json=payload, headers=admin_headers)
+    assert create_res.status_code == 201
+    assert create_res.json()["event_code"].startswith("EVT-")
+
+    # Blank whitespace event_code is still rejected
+    blank_res = client.post(
+        "/api/events",
+        json=make_event_payload(event_code="   "),
+        headers=admin_headers,
+    )
+    assert blank_res.status_code == 422

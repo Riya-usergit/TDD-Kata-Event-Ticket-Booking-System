@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # EventHub — Event Ticket Booking System
 
 A full-stack **Event Ticket Booking System** built with **FastAPI**, **SQLAlchemy (SQLite)**, **React**, and **Tailwind CSS**, developed using strict **Test-Driven Development (TDD)** Red-Green-Refactor cycles.
@@ -181,3 +182,7 @@ cd frontend && npm test
 
 ### Reflection on Workflow Impact
 Using an AI coding assistant within a strict TDD Red-Green-Refactor workflow accelerated boilerplate setup while keeping correctness anchored to tests written upfront. Having failing tests before implementation prevented regressions when refactoring schemas and services, and pairing unit/component tests with live browser checks caught subtle integration bugs (such as double `getMe` fetching on login and scroll offset persistence across SPA tabs) that static code review alone can easily miss. Full raw session transcripts are preserved in the [`prompts/`](prompts/) directory.
+=======
+# TDD-Kata-Event-Ticket-Booking-System
+A full-stack Event Ticket Booking System built with FastAPI, React, and Tailwind CSS. Features include JWT authentication, role-based access, event management, ticket booking, seat availability tracking, booking cancellation, and event search, following Test-Driven Development (TDD).
+>>>>>>> d645bef3358e96ff2743613263050bd32272558f
