@@ -1,14 +1,14 @@
 import { RotateCcw, Search, SlidersHorizontal } from "lucide-react";
 
-const CATEGORIES = [
-  { value: "", label: "All Categories" },
-  { value: "concert", label: "Concert" },
-  { value: "conference", label: "Conference" },
-  { value: "sports", label: "Sports" },
-  { value: "theatre", label: "Theatre" },
-];
+const DEFAULT_CATEGORIES = ["concert", "conference", "sports", "theatre", "workshop", "festival", "comedy"];
 
-export function EventFilters({ filters, onChange, onSearch, onReset, loading }) {
+export function EventFilters({ filters, categories = [], onChange, onSearch, onReset, loading }) {
+  const mergedCategories = Array.from(
+    new Set([
+      ...DEFAULT_CATEGORIES,
+      ...categories.map((c) => String(c || "").trim().toLowerCase()).filter(Boolean),
+    ])
+  );
   const updateField = (field, value) => {
     onChange({ ...filters, [field]: value });
   };
@@ -79,11 +79,12 @@ export function EventFilters({ filters, onChange, onSearch, onReset, loading }) 
             id="filter-category"
             value={filters.category}
             onChange={(e) => updateField("category", e.target.value)}
-            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm capitalize outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
           >
-            {CATEGORIES.map((cat) => (
-              <option key={cat.value} value={cat.value}>
-                {cat.label}
+            <option value="">All Categories</option>
+            {mergedCategories.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
               </option>
             ))}
           </select>

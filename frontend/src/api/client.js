@@ -54,6 +54,13 @@ export const api = {
   listEvents: (token, includePast = false) =>
     request(`/api/events${includePast ? "?include_past=true" : ""}`, { token }),
 
+  getEvent: (token, eventId) => request(`/api/events/${eventId}`, { token }),
+
+  generateEventCode: (token, category = "concert") =>
+    request(`/api/events/generate-code?category=${encodeURIComponent(category || "concert")}`, {
+      token,
+    }),
+
   searchEvents: (token, filters = {}) => {
     const params = new URLSearchParams();
     Object.entries(filters).forEach(([key, value]) => {

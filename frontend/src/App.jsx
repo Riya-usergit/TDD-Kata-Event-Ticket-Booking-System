@@ -5,9 +5,11 @@ import { AddSeatsModal } from "./components/AddSeatsModal";
 import { AdminDashboard } from "./components/AdminDashboard";
 import { AdminEventModal } from "./components/AdminEventModal";
 import { AuthView } from "./components/AuthView";
+import { BookingDetailsModal } from "./components/BookingDetailsModal";
 import { BookingModal } from "./components/BookingModal";
 import { BookingsView } from "./components/BookingsView";
 import { EventCard } from "./components/EventCard";
+import { EventDetailsModal } from "./components/EventDetailsModal";
 import { EventFilters } from "./components/EventFilters";
 import { Navbar } from "./components/Navbar";
 
@@ -41,6 +43,8 @@ export function App() {
   const [cancellingId, setCancellingId] = useState(null);
 
   const [bookingEvent, setBookingEvent] = useState(null);
+  const [detailsEvent, setDetailsEvent] = useState(null);
+  const [detailsBooking, setDetailsBooking] = useState(null);
   const [eventModalOpen, setEventModalOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState(null);
   const [seatsModalEvent, setSeatsModalEvent] = useState(null);
@@ -209,13 +213,33 @@ export function App() {
   const handleCancelBooking = async (bookingId) => {
     setCancellingId(bookingId);
     try {
-      await api.cancelBooking(token, bookingId);
+      const updated = await api.cancelBooking(token, bookingId);
+      setDetailsBooking((prev) => (prev?.id === bookingId ? updated : prev));
       await refreshAllData(token, user);
       showToast("Booking cancelled and seats returned to inventory.");
     } catch (err) {
       showToast(err.message, "error");
     } finally {
       setCancellingId(null);
+    }
+  };
+
+  const handleViewEventDetails = async (event) => {
+    setDetailsEvent(event);
+    try {
+      const fresh = await api.getEvent(token, event.id);
+      setDetailsEvent(fresh);
+    } catch {
+      // Keep optimistic snapshot if background refresh fails
+    }
+  };
+
+  const handleGenerateEventCode = async (category) => {
+    try {
+      const data = await api.generateEventCode(token, category);
+      return data?.event_code || "";
+    } catch {
+      return "";
     }
   };
 
@@ -362,6 +386,7 @@ export function App() {
 
             <EventFilters
               filters={filters}
+              categories={events.map((ev) => ev.category)}
               onChange={setFilters}
               onSearch={handleSearch}
               onReset={handleResetFilters}
@@ -393,6 +418,7 @@ export function App() {
                     event={event}
                     isAdmin={isAdmin}
                     onBook={setBookingEvent}
+                    onViewDetails={handleViewEventDetails}
                     onEdit={(ev) => {
                       setEditingEvent(ev);
                       setEventModalOpen(true);
@@ -410,6 +436,7 @@ export function App() {
           <BookingsView
             bookings={bookings}
             onCancelBooking={handleCancelBooking}
+            onViewDetails={setDetailsBooking}
             cancellingId={cancellingId}
           />
         )}
@@ -440,6 +467,19 @@ export function App() {
         loading={actionLoading}
       />
 
+      <EventDetailsModal
+        event={detailsEvent}
+        onClose={() => setDetailsEvent(null)}
+        onBook={setBookingEvent}
+      />
+
+      <BookingDetailsModal
+        booking={detailsBooking}
+        onClose={() => setDetailsBooking(null)}
+        onCancelBooking={handleCancelBooking}
+        cancelling={cancellingId === detailsBooking?.id}
+      />
+
       <AdminEventModal
         isOpen={eventModalOpen}
         initialEvent={editingEvent}
@@ -448,6 +488,7 @@ export function App() {
           setEditingEvent(null);
         }}
         onSave={handleSaveEvent}
+        onGenerateCode={handleGenerateEventCode}
         loading={actionLoading}
       />
 

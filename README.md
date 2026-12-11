@@ -16,7 +16,8 @@ A full-stack **Event Ticket Booking System** built with **FastAPI**, **SQLAlchem
 - **Upcoming Events Listing** (`GET /api/events`): Returns chronological upcoming events (`date_time > now`) with optional `?include_past=true` for admin views.
 - **Multi-Criteria Search** (`GET /api/events/search`): Filter by `name`, `venue`, `category`, `start_date`/`end_date`, `min_price`/`max_price`, or keyword `q`.
 - **Admin Event CRUD**:
-  - `POST /api/events` — Create event with **unique `event_code`** validation (`409 Conflict` on duplicates, case-insensitive).
+  - `POST /api/events` — Create event with **unique `event_code`** validation (`409 Conflict` on duplicates, case-insensitive). If `event_code` is omitted, the backend auto-generates a unique code (e.g., `EVT-CON-4A2F`).
+  - `GET /api/events/generate-code` — Generate a guaranteed-unique event code suggestion by category (Admin only).
   - `PUT /api/events/{id}` — Update event details while enforcing unique `event_code` across other events.
   - `DELETE /api/events/{id}` — Delete event and cascade associated records.
   - `POST /api/events/{id}/add-seats` — Add capacity (`{ "seats": 50 }`) to an existing event.
@@ -37,10 +38,34 @@ A full-stack **Event Ticket Booking System** built with **FastAPI**, **SQLAlchem
 
 ### React + Tailwind CSS Frontend SPA
 - **Auth View**: Sign In / Create Account tabs with validation and quick demo credential buttons (`Demo User` and `Demo Admin`).
-- **Events Dashboard**: Responsive card grid with category pills, event codes, low-seat alerts, multi-criteria filter bar, and booking modal with live total price calculation.
+- **Events Dashboard**: Responsive card grid with category pills, event codes, low-seat alerts, multi-criteria filter bar, **Event Details** modal (`GET /api/events/{id}`), and booking modal with live total price calculation.
 - **Disabled Book Guards**: The **Book** button automatically disables when an event is **Sold Out** (`seats_available === 0`) or has **already started**.
-- **My Bookings Page**: Booking counters, status badges, and one-click cancellation for eligible upcoming confirmed bookings.
-- **Admin Studio**: Inventory KPI summary and full table/modal workflows to create, edit, delete, and add seats to events.
+- **My Bookings Page**: Booking counters, status badges, **Booking Receipt & Details** modal (with unit price, total price, booked/cancelled timestamps), and one-click cancellation for eligible upcoming confirmed bookings.
+- **Admin Studio**: Inventory KPI summary and full table/modal workflows to create, edit, delete, add seats, manage preset or custom categories, and auto-generate unique event codes.
+
+---
+
+## API Documentation
+
+Interactive OpenAPI / Swagger documentation is served at `http://127.0.0.1:8000/docs` (and ReDoc at `http://127.0.0.1:8000/redoc`).
+
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/health` | Public | Service health check |
+| `POST` | `/api/auth/register` | Public | Register a standard user and return JWT |
+| `POST` | `/api/auth/login` | Public | Authenticate user and return JWT |
+| `GET` | `/api/auth/me` | Authenticated | Get current user profile |
+| `GET` | `/api/events` | Authenticated | List upcoming events (`?include_past=true` optional) |
+| `GET` | `/api/events/search` | Authenticated | Filter by `name`, `venue`, `category`, `start_date`, `end_date`, `min_price`, `max_price`, `q` |
+| `GET` | `/api/events/generate-code` | Admin | Generate a unique event code (`?category=...`) |
+| `GET` | `/api/events/{id}` | Authenticated | Retrieve full details for a single event |
+| `POST` | `/api/events` | Admin | Create a new event |
+| `PUT` | `/api/events/{id}` | Admin | Update an existing event |
+| `DELETE` | `/api/events/{id}` | Admin | Delete an event |
+| `POST` | `/api/events/{id}/add-seats` | Admin | Add seats (`{"seats": 50}`) |
+| `POST` | `/api/events/{id}/book` | Authenticated | Book tickets (`{"tickets": 2}`) |
+| `GET` | `/api/bookings/me` | Authenticated | List current user's bookings |
+| `POST` | `/api/bookings/{id}/cancel` | Owner | Cancel booking before event start & restore seats |
 
 ---
 
@@ -126,8 +151,8 @@ Visit `http://localhost:5173/` (Vite proxies `/api/*` requests directly to `http
 ## Test Report
 
 ### Backend Suite (`pytest --cov=app --cov-report=term-missing`)
-- **Result**: **26 passed, 0 failed** (in 35.64s)
-- **Statement Coverage**: **97%** (524 statements, 18 missed)
+- **Result**: **30 passed, 0 failed** (in 20.93s)
+- **Statement Coverage**: **96%** (555 statements, 20 missed)
 - **Database Isolation**: Each test runs against an isolated file-backed SQLite database (`tmp_path / "test_events.db"`), never an in-memory database.
 
 ```text
@@ -137,26 +162,26 @@ app/__init__.py                       0      0   100%
 app/config.py                        16      0   100%
 app/database.py                      15      4    73%
 app/dependencies.py                  27      3    89%
-app/main.py                          28      4    86%
+app/main.py                          36      5    86%
 app/models.py                        45      1    98%
 app/routers/__init__.py               0      0   100%
 app/routers/auth.py                  17      0   100%
 app/routers/bookings.py              17      0   100%
-app/routers/events.py                30      0   100%
-app/schemas.py                      121      1    99%
+app/routers/events.py                33      0   100%
+app/schemas.py                      130      1    99%
 app/security.py                      20      0   100%
 app/seed.py                          19      0   100%
 app/services/__init__.py              0      0   100%
 app/services/auth_service.py         23      0   100%
 app/services/booking_service.py      46      2    96%
-app/services/event_service.py       100      3    97%
+app/services/event_service.py       111      4    96%
 -----------------------------------------------------
-TOTAL                               524     18    97%
+TOTAL                               555     20    96%
 ```
 
 ### Frontend Suite (`npm test` via Vitest + React Testing Library)
-- **Result**: **6 passed, 0 failed** (1 test file, 10.38s)
-- **Production Build (`npm run build`)**: Passed cleanly (`dist/index.html`, CSS `25.95 kB`, JS `203.73 kB`).
+- **Result**: **9 passed, 0 failed** (1 test file, 9.93s)
+- **Production Build (`npm run build`)**: Passed cleanly (`dist/index.html`, CSS `26.56 kB`, JS `215.75 kB`).
 
 Run all tests yourself:
 ```bash

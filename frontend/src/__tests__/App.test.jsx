@@ -2,9 +2,12 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import App from "../App";
+import { AdminEventModal } from "../components/AdminEventModal";
+import { BookingDetailsModal } from "../components/BookingDetailsModal";
 import { BookingModal } from "../components/BookingModal";
 import { BookingsView } from "../components/BookingsView";
 import { EventCard } from "../components/EventCard";
+import { EventDetailsModal } from "../components/EventDetailsModal";
 
 const FUTURE_DATE = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
 const PAST_DATE = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString();
@@ -210,5 +213,89 @@ describe("App end-to-end UI flow", () => {
 
     await user.click(screen.getByRole("button", { name: /admin studio/i }));
     expect(screen.getByRole("heading", { name: /admin studio/i })).toBeInTheDocument();
+  });
+});
+
+describe("EventDetailsModal, BookingDetailsModal, and AdminEventModal", () => {
+  it("displays event details and triggers booking modal", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    const onBook = vi.fn();
+    const ev = {
+      id: 2,
+      event_code: "EVT-DET-1",
+      name: "Full Orchestra Gala",
+      venue: "Symphony Hall",
+      category: "concert",
+      date_time: FUTURE_DATE,
+      ticket_price: 85,
+      seats_available: 30,
+      description: "Full evening gala with 80 musicians.",
+    };
+
+    render(<EventDetailsModal event={ev} onClose={onClose} onBook={onBook} />);
+    expect(screen.getByText("Full evening gala with 80 musicians.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /book tickets/i }));
+    expect(onClose).toHaveBeenCalled();
+    expect(onBook).toHaveBeenCalledWith(ev);
+  });
+
+  it("displays booking receipt details and allows cancelling eligible bookings", async () => {
+    const user = userEvent.setup();
+    const onCancel = vi.fn();
+    const booking = {
+      id: 77,
+      tickets: 2,
+      total_price: 170,
+      booked_at: FUTURE_DATE,
+      status: "confirmed",
+      event: {
+        event_code: "EVT-DET-1",
+        name: "Full Orchestra Gala",
+        venue: "Symphony Hall",
+        category: "concert",
+        date_time: FUTURE_DATE,
+      },
+    };
+
+    render(
+      <BookingDetailsModal
+        booking={booking}
+        onClose={vi.fn()}
+        onCancelBooking={onCancel}
+        cancelling={false}
+      />
+    );
+    expect(screen.getByText("Booking Receipt")).toBeInTheDocument();
+    expect(screen.getByText("$85.00")).toBeInTheDocument();
+    expect(screen.getByText("$170.00")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /cancel booking/i }));
+    expect(onCancel).toHaveBeenCalledWith(77);
+  });
+
+  it("generates unique event codes and supports custom categories in AdminEventModal", async () => {
+    const user = userEvent.setup();
+    const onGenerateCode = vi.fn(async () => "EVT-ESP-99A1");
+    const onSave = vi.fn();
+
+    render(
+      <AdminEventModal
+        isOpen
+        initialEvent={null}
+        onClose={vi.fn()}
+        onSave={onSave}
+        onGenerateCode={onGenerateCode}
+        loading={false}
+      />
+    );
+
+    await user.selectOptions(screen.getByLabelText(/category/i), "custom");
+    await user.type(screen.getByLabelText(/custom category name/i), "esports");
+    await user.click(screen.getByRole("button", { name: /generate/i }));
+
+    await waitFor(() => {
+      expect(screen.getByLabelText(/event code/i)).toHaveValue("EVT-ESP-99A1");
+    });
+    expect(onGenerateCode).toHaveBeenCalledWith("esports");
   });
 });

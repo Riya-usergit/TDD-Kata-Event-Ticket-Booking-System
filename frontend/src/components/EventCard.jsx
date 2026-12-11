@@ -1,4 +1,4 @@
-import { Calendar, MapPin, Pencil, PlusCircle, Ticket, Trash2, Users } from "lucide-react";
+import { Calendar, Eye, MapPin, Pencil, PlusCircle, Ticket, Trash2, Users } from "lucide-react";
 import {
   formatCurrency,
   formatDateTime,
@@ -6,7 +6,7 @@ import {
   hasEventStarted,
 } from "../utils/formatters";
 
-export function EventCard({ event, isAdmin, onBook, onEdit, onDelete, onAddSeats }) {
+export function EventCard({ event, isAdmin, onBook, onViewDetails, onEdit, onDelete, onAddSeats }) {
   const soldOut = event.seats_available <= 0;
   const started = hasEventStarted(event.date_time);
   const bookDisabled = soldOut || started;
@@ -89,15 +89,28 @@ export function EventCard({ event, isAdmin, onBook, onEdit, onDelete, onAddSeats
             </span>
           </div>
 
-          <button
-            type="button"
-            disabled={bookDisabled}
-            onClick={() => onBook(event)}
-            className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 disabled:shadow-none"
-          >
-            <Ticket className="h-4 w-4" />
-            <span>{bookLabel}</span>
-          </button>
+          <div className="flex items-center gap-2">
+            {onViewDetails && (
+              <button
+                type="button"
+                onClick={() => onViewDetails(event)}
+                aria-label={`View details for ${event.name}`}
+                className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 hover:text-indigo-600"
+              >
+                <Eye className="h-4 w-4" />
+                <span>Details</span>
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={bookDisabled}
+              onClick={() => onBook(event)}
+              className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 disabled:shadow-none"
+            >
+              <Ticket className="h-4 w-4" />
+              <span>{bookLabel}</span>
+            </button>
+          </div>
         </div>
 
         {isAdmin && (

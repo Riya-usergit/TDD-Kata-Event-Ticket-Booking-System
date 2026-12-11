@@ -1,7 +1,7 @@
-import { Calendar, CheckCircle2, MapPin, Ticket, XCircle } from "lucide-react";
+import { Calendar, CheckCircle2, Eye, MapPin, Ticket, XCircle } from "lucide-react";
 import { formatCurrency, formatDateTime, hasEventStarted } from "../utils/formatters";
 
-export function BookingsView({ bookings, onCancelBooking, cancellingId }) {
+export function BookingsView({ bookings, onCancelBooking, onViewDetails, cancellingId }) {
   const confirmedCount = bookings.filter((b) => b.status === "confirmed").length;
   const activeTickets = bookings
     .filter((b) => b.status === "confirmed")
@@ -92,10 +92,13 @@ export function BookingsView({ bookings, onCancelBooking, cancellingId }) {
 
                   <p className="text-xs text-slate-400">
                     Booked on {formatDateTime(booking.booked_at)}
+                    {booking.cancelled_at
+                      ? ` • Cancelled on ${formatDateTime(booking.cancelled_at)}`
+                      : ""}
                   </p>
                 </div>
 
-                <div className="flex flex-row items-center justify-between gap-5 border-t border-slate-100 pt-4 sm:flex-col sm:items-end sm:border-t-0 sm:pt-0">
+                <div className="flex flex-row items-center justify-between gap-4 border-t border-slate-100 pt-4 sm:flex-col sm:items-end sm:border-t-0 sm:pt-0">
                   <div className="text-left sm:text-right">
                     <p className="text-xs font-semibold text-slate-500">
                       {booking.tickets} {booking.tickets === 1 ? "ticket" : "tickets"}
@@ -105,20 +108,33 @@ export function BookingsView({ bookings, onCancelBooking, cancellingId }) {
                     </p>
                   </div>
 
-                  {canCancel ? (
-                    <button
-                      type="button"
-                      disabled={cancellingId === booking.id}
-                      onClick={() => onCancelBooking(booking.id)}
-                      className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-sm font-bold text-rose-700 transition hover:bg-rose-100 disabled:opacity-50"
-                    >
-                      {cancellingId === booking.id ? "Cancelling..." : "Cancel Booking"}
-                    </button>
-                  ) : (
-                    <span className="text-xs font-semibold text-slate-400">
-                      {!isConfirmed ? "Cancelled" : "Event already started"}
-                    </span>
-                  )}
+                  <div className="flex flex-wrap items-center gap-2">
+                    {onViewDetails && (
+                      <button
+                        type="button"
+                        onClick={() => onViewDetails(booking)}
+                        className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 hover:text-indigo-600"
+                      >
+                        <Eye className="h-4 w-4" />
+                        <span>Details</span>
+                      </button>
+                    )}
+
+                    {canCancel ? (
+                      <button
+                        type="button"
+                        disabled={cancellingId === booking.id}
+                        onClick={() => onCancelBooking(booking.id)}
+                        className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-sm font-bold text-rose-700 transition hover:bg-rose-100 disabled:opacity-50"
+                      >
+                        {cancellingId === booking.id ? "Cancelling..." : "Cancel Booking"}
+                      </button>
+                    ) : (
+                      <span className="text-xs font-semibold text-slate-400">
+                        {!isConfirmed ? "Cancelled" : "Event already started"}
+                      </span>
+                    )}
+                  </div>
                 </div>
               </article>
             );
