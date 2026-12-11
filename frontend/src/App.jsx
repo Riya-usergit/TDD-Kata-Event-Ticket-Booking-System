@@ -105,6 +105,10 @@ export function App() {
       setBootstrapping(false);
       return;
     }
+    if (user) {
+      setBootstrapping(false);
+      return;
+    }
 
     let cancelled = false;
     (async () => {
@@ -127,7 +131,7 @@ export function App() {
     return () => {
       cancelled = true;
     };
-  }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [token, user]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleAuthSuccess = async (authResponse) => {
     localStorage.setItem(TOKEN_STORAGE_KEY, authResponse.access_token);
