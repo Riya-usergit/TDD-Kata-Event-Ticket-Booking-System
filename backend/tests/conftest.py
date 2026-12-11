@@ -36,7 +36,7 @@ def db_session(tmp_path: Path) -> Generator[Session, None, None]:
 @pytest.fixture()
 def client(db_session: Session) -> Generator[TestClient, None, None]:
     """Provide a FastAPI TestClient wired to the isolated test database."""
-    app = create_app(seed_on_startup=False)
+    app = create_app(seed_on_startup=False, serve_frontend=False)
 
     def override_get_db() -> Generator[Session, None, None]:
         try:

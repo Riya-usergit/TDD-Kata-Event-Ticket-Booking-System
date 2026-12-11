@@ -2,10 +2,13 @@
 
 from datetime import UTC, datetime, timedelta
 
+from pathlib import Path
+
 import jwt
 from fastapi.testclient import TestClient
 
 from app.config import settings
+from app.database import normalize_database_url
 from app.main import create_app
 from app.security import create_access_token, decode_access_token, hash_password, verify_password
 
@@ -38,7 +41,7 @@ def test_jwt_create_decode_and_expired_token() -> None:
 
 
 def test_global_unexpected_exception_handler_returns_clean_500() -> None:
-    app = create_app(seed_on_startup=False)
+    app = create_app(seed_on_startup=False, serve_frontend=False)
 
     @app.get("/api/test-crash")
     def crash_route() -> None:
@@ -48,3 +51,45 @@ def test_global_unexpected_exception_handler_returns_clean_500() -> None:
         res = client.get("/api/test-crash")
         assert res.status_code == 500
         assert res.json() == {"detail": "An unexpected internal server error occurred."}
+
+
+def test_normalize_database_url_for_render_postgres_and_sqlite() -> None:
+    assert normalize_database_url("sqlite:///./event_booking.db") == "sqlite:///./event_booking.db"
+    assert (
+        normalize_database_url("postgres://user:pass@host:5432/db")
+        == "postgresql+psycopg://user:pass@host:5432/db"
+    )
+    assert (
+        normalize_database_url("postgresql://user:pass@host:5432/db")
+        == "postgresql+psycopg://user:pass@host:5432/db"
+    )
+    assert (
+        normalize_database_url("postgresql+psycopg://user:pass@host:5432/db")
+        == "postgresql+psycopg://user:pass@host:5432/db"
+    )
+
+
+def test_spa_static_serving_and_api_404_isolation(tmp_path: Path) -> None:
+    dist_dir = tmp_path / "dist"
+    assets_dir = dist_dir / "assets"
+    assets_dir.mkdir(parents=True)
+    (dist_dir / "index.html").write_text("<html><body>EventHub SPA</body></html>", encoding="utf-8")
+    (assets_dir / "app.js").write_text("console.log('ok');", encoding="utf-8")
+
+    app = create_app(seed_on_startup=False, static_dir=dist_dir)
+    with TestClient(app) as client:
+        root_res = client.get("/")
+        assert root_res.status_code == 200
+        assert "EventHub SPA" in root_res.text
+
+        spa_route = client.get("/my-bookings")
+        assert spa_route.status_code == 200
+        assert "EventHub SPA" in spa_route.text
+
+        asset_res = client.get("/assets/app.js")
+        assert asset_res.status_code == 200
+        assert "console.log('ok');" in asset_res.text
+
+        missing_api = client.get("/api/does-not-exist")
+        assert missing_api.status_code == 404
+        assert missing_api.json()["detail"] == "Not Found"
