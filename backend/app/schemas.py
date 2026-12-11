@@ -75,7 +75,6 @@ def _to_utc_iso(dt: datetime) -> str:
 class EventBase(BaseModel):
     """Shared validation rules for creating and updating events."""
 
-    event_code: str = Field(..., min_length=1, max_length=64)
     name: str = Field(..., min_length=1, max_length=200)
     venue: str = Field(..., min_length=1, max_length=200)
     category: str = Field(..., min_length=1, max_length=80)
@@ -83,11 +82,6 @@ class EventBase(BaseModel):
     ticket_price: float = Field(..., ge=0)
     seats_available: int = Field(..., ge=0)
     description: str = Field(default="", max_length=2000)
-
-    @field_validator("event_code")
-    @classmethod
-    def validate_event_code(cls, value: str) -> str:
-        return _strip_non_blank(value, "Event code")
 
     @field_validator("name")
     @classmethod
@@ -111,11 +105,33 @@ class EventBase(BaseModel):
 
 
 class EventCreate(EventBase):
-    """Payload for creating a new event."""
+    """Payload for creating a new event (event_code auto-generated if omitted)."""
+
+    event_code: str | None = Field(default=None, max_length=64)
+
+    @field_validator("event_code")
+    @classmethod
+    def validate_optional_event_code(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        return _strip_non_blank(value, "Event code")
 
 
 class EventUpdate(EventBase):
     """Payload for updating an existing event."""
+
+    event_code: str = Field(..., min_length=1, max_length=64)
+
+    @field_validator("event_code")
+    @classmethod
+    def validate_event_code(cls, value: str) -> str:
+        return _strip_non_blank(value, "Event code")
+
+
+class EventCodeResponse(BaseModel):
+    """Response carrying a freshly generated unique event code."""
+
+    event_code: str
 
 
 class EventRead(BaseModel):

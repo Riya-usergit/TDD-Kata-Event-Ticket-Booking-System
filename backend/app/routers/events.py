@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.dependencies import get_current_user, require_admin
 from app.models import Event, User
-from app.schemas import AddSeatsRequest, EventCreate, EventRead, EventUpdate
+from app.schemas import AddSeatsRequest, EventCodeResponse, EventCreate, EventRead, EventUpdate
 from app.services import event_service
 
 router = APIRouter(prefix="/api/events", tags=["events"])
@@ -49,6 +49,16 @@ def search_events(
         max_price=max_price,
         include_past=include_past,
     )
+
+
+@router.get("/generate-code", response_model=EventCodeResponse)
+def generate_event_code(
+    category: str = Query(default="concert"),
+    _admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> EventCodeResponse:
+    """Generate a unique event code suggestion (Admin only)."""
+    return EventCodeResponse(event_code=event_service.generate_unique_event_code(db, category))
 
 
 @router.get("/{event_id}", response_model=EventRead)

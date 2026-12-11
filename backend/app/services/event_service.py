@@ -1,6 +1,7 @@
 """Event management, search, and validation business logic."""
 
 from datetime import UTC, datetime, time
+import secrets
 
 from fastapi import HTTPException, status
 from sqlalchemy import func, or_, select
@@ -8,6 +9,18 @@ from sqlalchemy.orm import Session
 
 from app.models import Event, to_utc_naive, utc_now
 from app.schemas import EventCreate, EventUpdate
+
+
+def generate_unique_event_code(db: Session, category: str = "GEN") -> str:
+    """Generate a unique human-readable event code not present in the database."""
+    letters = "".join(ch for ch in category.upper() if ch.isalpha())
+    prefix = (letters[:3] or "GEN").ljust(3, "X")
+    for _ in range(20):
+        candidate = f"EVT-{prefix}-{secrets.token_hex(2).upper()}"
+        existing = db.scalar(select(Event).where(func.lower(Event.event_code) == candidate.lower()))
+        if existing is None:
+            return candidate
+    return f"EVT-{prefix}-{secrets.token_hex(4).upper()}"
 
 
 def _ensure_unique_event_code(
@@ -61,11 +74,16 @@ def get_event_or_404(db: Session, event_id: int) -> Event:
 
 
 def create_event(db: Session, payload: EventCreate) -> Event:
-    """Create a new event after verifying event_code uniqueness."""
-    _ensure_unique_event_code(db, payload.event_code)
+    """Create a new event after verifying or generating a unique event_code."""
+    code = (
+        payload.event_code
+        if payload.event_code is not None
+        else generate_unique_event_code(db, payload.category)
+    )
+    _ensure_unique_event_code(db, code)
 
     event = Event(
-        event_code=payload.event_code,
+        event_code=code,
         name=payload.name,
         venue=payload.venue,
         category=payload.category,
