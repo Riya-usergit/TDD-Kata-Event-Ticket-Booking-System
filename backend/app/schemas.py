@@ -67,6 +67,11 @@ def _strip_non_blank(value: str, field_name: str) -> str:
     return stripped
 
 
+def _to_utc_iso(dt: datetime) -> str:
+    aware = dt.replace(tzinfo=UTC) if dt.tzinfo is None else dt.astimezone(UTC)
+    return aware.isoformat()
+
+
 class EventBase(BaseModel):
     """Shared validation rules for creating and updating events."""
 
@@ -132,8 +137,7 @@ class EventRead(BaseModel):
 
     @field_serializer("date_time", "created_at", "updated_at")
     def serialize_utc_datetime(self, dt: datetime) -> str:
-        aware = dt.replace(tzinfo=UTC) if dt.tzinfo is None else dt.astimezone(UTC)
-        return aware.isoformat()
+        return _to_utc_iso(dt)
 
 
 class AddSeatsRequest(BaseModel):
@@ -163,8 +167,7 @@ class BookingEventSummary(BaseModel):
 
     @field_serializer("date_time")
     def serialize_utc_datetime(self, dt: datetime) -> str:
-        aware = dt.replace(tzinfo=UTC) if dt.tzinfo is None else dt.astimezone(UTC)
-        return aware.isoformat()
+        return _to_utc_iso(dt)
 
 
 class BookingRead(BaseModel):
@@ -184,7 +187,4 @@ class BookingRead(BaseModel):
 
     @field_serializer("booked_at", "cancelled_at")
     def serialize_utc_datetime(self, dt: datetime | None) -> str | None:
-        if dt is None:
-            return None
-        aware = dt.replace(tzinfo=UTC) if dt.tzinfo is None else dt.astimezone(UTC)
-        return aware.isoformat()
+        return _to_utc_iso(dt) if dt is not None else None

@@ -291,3 +291,16 @@ def test_cannot_cancel_after_event_starts(
     cancel_res = client.post(f"/api/bookings/{booking_id}/cancel", headers=user_headers)
     assert cancel_res.status_code == 400
     assert "started" in cancel_res.json()["detail"].lower()
+
+    missing_cancel = client.post("/api/bookings/99999/cancel", headers=user_headers)
+    assert missing_cancel.status_code == 404
+
+
+def test_seed_initial_data_is_idempotent(db_session: Session) -> None:
+    from app.seed import seed_initial_data
+
+    seed_initial_data(db_session)
+    seed_initial_data(db_session)
+
+    events_count = db_session.query(Event).count()
+    assert events_count == 6

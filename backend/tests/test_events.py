@@ -262,3 +262,40 @@ def test_event_validation_rejects_negative_price_or_seats(
         headers=admin_headers,
     )
     assert neg_seats.status_code == 422
+
+
+def test_search_edge_cases_and_keyword_query(
+    client: TestClient,
+    admin_headers: dict[str, str],
+    user_headers: dict[str, str],
+) -> None:
+    assert (
+        client.post(
+            "/api/events",
+            json=make_event_payload(event_code="EVT-Q1", name="Acoustic Night", venue="Harbor Hall"),
+            headers=admin_headers,
+        ).status_code
+        == 201
+    )
+
+    keyword_hit = client.get("/api/events/search?q=harbor", headers=user_headers)
+    assert keyword_hit.status_code == 200
+    assert len(keyword_hit.json()) == 1
+
+    bad_price_range = client.get(
+        "/api/events/search?min_price=100&max_price=20",
+        headers=user_headers,
+    )
+    assert bad_price_range.status_code == 400
+
+    bad_date_range = client.get(
+        "/api/events/search?start_date=2028-05-10&end_date=2028-05-01",
+        headers=user_headers,
+    )
+    assert bad_date_range.status_code == 400
+
+    bad_date_format = client.get(
+        "/api/events/search?start_date=not-a-date",
+        headers=user_headers,
+    )
+    assert bad_date_format.status_code == 422
