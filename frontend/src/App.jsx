@@ -133,6 +133,12 @@ export function App() {
     };
   }, [token, user]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => {
+    if (typeof window !== "undefined" && typeof window.scrollTo === "function") {
+      window.scrollTo(0, 0);
+    }
+  }, [activeTab, user?.id]);
+
   const handleAuthSuccess = async (authResponse) => {
     localStorage.setItem(TOKEN_STORAGE_KEY, authResponse.access_token);
     setToken(authResponse.access_token);
@@ -305,7 +311,7 @@ export function App() {
       />
 
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 max-w-sm">
+        <div className="pointer-events-none fixed right-5 top-20 z-50 max-w-sm">
           <div
             role="status"
             className={`flex items-center gap-2.5 rounded-2xl border px-4 py-3 text-sm font-semibold shadow-lg ${

@@ -27,7 +27,7 @@ export function Navbar({ user, activeTab, onChangeTab, onLogout, bookingCount })
           </div>
         </div>
 
-        <nav className="flex items-center gap-1.5 rounded-xl bg-slate-100 p-1">
+        <nav className="flex items-center gap-1 rounded-xl bg-slate-100 p-1">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
@@ -36,14 +36,14 @@ export function Navbar({ user, activeTab, onChangeTab, onLogout, bookingCount })
                 key={item.id}
                 type="button"
                 onClick={() => onChangeTab(item.id)}
-                className={`flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition-all ${
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all sm:text-sm ${
                   active
                     ? "bg-white text-indigo-600 shadow-sm"
                     : "text-slate-600 hover:text-slate-900"
                 }`}
               >
-                <Icon className="h-4 w-4" />
-                <span>{item.label}</span>
+                <Icon className="h-4 w-4 shrink-0" />
+                <span className="whitespace-nowrap">{item.label}</span>
               </button>
             );
           })}

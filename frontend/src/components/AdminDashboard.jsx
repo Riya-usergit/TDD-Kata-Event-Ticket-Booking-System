@@ -71,29 +71,29 @@ export function AdminDashboard({
           <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
             <thead className="bg-slate-50 text-xs font-bold uppercase tracking-wider text-slate-500">
               <tr>
-                <th className="px-4 py-3.5">Code</th>
-                <th className="px-4 py-3.5">Event</th>
-                <th className="px-4 py-3.5">Category</th>
-                <th className="px-4 py-3.5">Date & Time</th>
-                <th className="px-4 py-3.5">Price</th>
-                <th className="px-4 py-3.5">Seats</th>
-                <th className="px-4 py-3.5 text-right">Actions</th>
+                <th className="px-3 py-3">Code</th>
+                <th className="px-3 py-3">Event</th>
+                <th className="px-3 py-3">Category</th>
+                <th className="px-3 py-3">Date & Time</th>
+                <th className="px-3 py-3">Price</th>
+                <th className="px-3 py-3">Seats</th>
+                <th className="px-3 py-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {events.map((ev) => (
                 <tr key={ev.id} className="hover:bg-slate-50/70">
-                  <td className="whitespace-nowrap px-4 py-3.5 font-mono text-xs font-semibold text-slate-600">
+                  <td className="whitespace-nowrap px-3 py-3 font-mono text-xs font-semibold text-slate-600">
                     {ev.event_code}
                   </td>
-                  <td className="px-4 py-3.5">
+                  <td className="px-3 py-3">
                     <p className="font-bold text-slate-900">{ev.name}</p>
                     <p className="text-xs text-slate-500">{ev.venue}</p>
                   </td>
-                  <td className="whitespace-nowrap px-4 py-3.5 capitalize text-slate-700">
+                  <td className="whitespace-nowrap px-3 py-3 capitalize text-slate-700">
                     {ev.category}
                   </td>
-                  <td className="whitespace-nowrap px-4 py-3.5 text-xs text-slate-600">
+                  <td className="px-3 py-3 text-xs text-slate-600">
                     {formatDateTime(ev.date_time)}
                     {hasEventStarted(ev.date_time) && (
                       <span className="ml-2 rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-bold text-slate-600">
@@ -101,10 +101,10 @@ export function AdminDashboard({
                       </span>
                     )}
                   </td>
-                  <td className="whitespace-nowrap px-4 py-3.5 font-semibold text-slate-900">
+                  <td className="whitespace-nowrap px-3 py-3 font-semibold text-slate-900">
                     {formatCurrency(ev.ticket_price)}
                   </td>
-                  <td className="whitespace-nowrap px-4 py-3.5">
+                  <td className="whitespace-nowrap px-3 py-3">
                     <span
                       className={`font-bold ${
                         ev.seats_available === 0 ? "text-rose-600" : "text-emerald-700"
@@ -113,7 +113,7 @@ export function AdminDashboard({
                       {ev.seats_available}
                     </span>
                   </td>
-                  <td className="whitespace-nowrap px-4 py-3.5 text-right">
+                  <td className="whitespace-nowrap px-3 py-3 text-right">
                     <div className="inline-flex items-center gap-1.5">
                       <button
                         type="button"
