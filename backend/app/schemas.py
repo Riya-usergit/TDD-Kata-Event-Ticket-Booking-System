@@ -1,8 +1,8 @@
 """Pydantic schemas for request validation and response serialization."""
 
-from datetime import datetime
+from datetime import UTC, datetime
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_serializer, field_validator
 
 
 class UserCreate(BaseModel):
@@ -58,3 +58,79 @@ class AuthResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
     user: UserRead
+
+
+def _strip_non_blank(value: str, field_name: str) -> str:
+    stripped = value.strip()
+    if not stripped:
+        raise ValueError(f"{field_name} cannot be blank.")
+    return stripped
+
+
+class EventBase(BaseModel):
+    """Shared validation rules for creating and updating events."""
+
+    event_code: str = Field(..., min_length=1, max_length=64)
+    name: str = Field(..., min_length=1, max_length=200)
+    venue: str = Field(..., min_length=1, max_length=200)
+    category: str = Field(..., min_length=1, max_length=80)
+    date_time: datetime
+    ticket_price: float = Field(..., ge=0)
+    seats_available: int = Field(..., ge=0)
+    description: str = Field(default="", max_length=2000)
+
+    @field_validator("event_code")
+    @classmethod
+    def validate_event_code(cls, value: str) -> str:
+        return _strip_non_blank(value, "Event code")
+
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, value: str) -> str:
+        return _strip_non_blank(value, "Event name")
+
+    @field_validator("venue")
+    @classmethod
+    def validate_venue(cls, value: str) -> str:
+        return _strip_non_blank(value, "Venue")
+
+    @field_validator("category")
+    @classmethod
+    def validate_category(cls, value: str) -> str:
+        return _strip_non_blank(value, "Category")
+
+    @field_validator("ticket_price")
+    @classmethod
+    def round_price(cls, value: float) -> float:
+        return round(float(value), 2)
+
+
+class EventCreate(EventBase):
+    """Payload for creating a new event."""
+
+
+class EventUpdate(EventBase):
+    """Payload for updating an existing event."""
+
+
+class EventRead(BaseModel):
+    """Serialized event representation."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    event_code: str
+    name: str
+    venue: str
+    category: str
+    date_time: datetime
+    ticket_price: float
+    seats_available: int
+    description: str
+    created_at: datetime
+    updated_at: datetime
+
+    @field_serializer("date_time", "created_at", "updated_at")
+    def serialize_utc_datetime(self, dt: datetime) -> str:
+        aware = dt.replace(tzinfo=UTC) if dt.tzinfo is None else dt.astimezone(UTC)
+        return aware.isoformat()
