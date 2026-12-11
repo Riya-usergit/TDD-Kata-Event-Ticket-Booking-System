@@ -175,3 +175,13 @@ def delete_event(db: Session, event_id: int) -> None:
     event = get_event_or_404(db, event_id)
     db.delete(event)
     db.commit()
+
+
+def add_seats(db: Session, event_id: int, seats: int) -> Event:
+    """Increase available seat inventory for an existing event."""
+    event = get_event_or_404(db, event_id)
+    event.seats_available += seats
+    event.updated_at = utc_now()
+    db.commit()
+    db.refresh(event)
+    return event

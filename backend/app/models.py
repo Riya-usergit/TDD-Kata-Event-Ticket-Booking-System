@@ -2,8 +2,8 @@
 
 from datetime import UTC, datetime
 
-from sqlalchemy import DateTime, Float, Integer, String, Text
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
 
@@ -32,6 +32,11 @@ class User(Base):
     role: Mapped[str] = mapped_column(String(20), nullable=False, default="user")
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utc_now)
 
+    bookings: Mapped[list["Booking"]] = relationship(
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
+
 
 class Event(Base):
     """Ticketed event entity."""
@@ -51,3 +56,30 @@ class Event(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime, nullable=False, default=utc_now, onupdate=utc_now
     )
+
+    bookings: Mapped[list["Booking"]] = relationship(
+        back_populates="event",
+        cascade="all, delete-orphan",
+    )
+
+
+class Booking(Base):
+    """Ticket booking record linking a user and an event."""
+
+    __tablename__ = "bookings"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    user_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    event_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("events.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    tickets: Mapped[int] = mapped_column(Integer, nullable=False)
+    total_price: Mapped[float] = mapped_column(Float, nullable=False)
+    booked_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utc_now)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="confirmed")
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, default=None)
+
+    user: Mapped["User"] = relationship(back_populates="bookings")
+    event: Mapped["Event"] = relationship(back_populates="bookings")

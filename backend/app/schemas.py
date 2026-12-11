@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_serializer, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, StrictInt, field_serializer, field_validator
 
 
 class UserCreate(BaseModel):
@@ -132,5 +132,59 @@ class EventRead(BaseModel):
 
     @field_serializer("date_time", "created_at", "updated_at")
     def serialize_utc_datetime(self, dt: datetime) -> str:
+        aware = dt.replace(tzinfo=UTC) if dt.tzinfo is None else dt.astimezone(UTC)
+        return aware.isoformat()
+
+
+class AddSeatsRequest(BaseModel):
+    """Payload for adding available seats to an event."""
+
+    seats: StrictInt = Field(..., ge=1, le=100000)
+
+
+class BookingCreate(BaseModel):
+    """Payload for booking tickets for an event."""
+
+    tickets: StrictInt = Field(..., ge=1, le=10000)
+
+
+class BookingEventSummary(BaseModel):
+    """Compact event details embedded in booking responses."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    event_code: str
+    name: str
+    venue: str
+    category: str
+    date_time: datetime
+    ticket_price: float
+
+    @field_serializer("date_time")
+    def serialize_utc_datetime(self, dt: datetime) -> str:
+        aware = dt.replace(tzinfo=UTC) if dt.tzinfo is None else dt.astimezone(UTC)
+        return aware.isoformat()
+
+
+class BookingRead(BaseModel):
+    """Serialized booking record."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    user_id: int
+    event_id: int
+    tickets: int
+    total_price: float
+    booked_at: datetime
+    status: str
+    cancelled_at: datetime | None = None
+    event: BookingEventSummary
+
+    @field_serializer("booked_at", "cancelled_at")
+    def serialize_utc_datetime(self, dt: datetime | None) -> str | None:
+        if dt is None:
+            return None
         aware = dt.replace(tzinfo=UTC) if dt.tzinfo is None else dt.astimezone(UTC)
         return aware.isoformat()
