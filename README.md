@@ -129,6 +129,24 @@ Visit `http://localhost:5173/` (Vite proxies `/api/*` requests directly to `http
 
 ---
 
+## Deploying to Render
+
+This repository includes a production multi-stage [`Dockerfile`](Dockerfile) and Render Blueprint [`render.yaml`](render.yaml) that bundle the React + Tailwind frontend and FastAPI backend into a single web service connected to Render Managed PostgreSQL (`psycopg` v3).
+
+### Option 1: 1-Click Blueprint Deploy (`render.yaml`) — Recommended
+1. Push this repository to GitHub (`https://github.com/Riya-usergit/TDD-Kata-Event-Ticket-Booking-System`).
+2. Sign in to [Render](https://dashboard.render.com/), click **New + -> Blueprint**.
+3. Select your repository `Riya-usergit/TDD-Kata-Event-Ticket-Booking-System`.
+4. Render automatically detects [`render.yaml`](render.yaml), provisions a free PostgreSQL database (`eventhub-db`), generates a secure `JWT_SECRET_KEY`, builds the `Dockerfile`, and launches the app with `/api/health` checks.
+
+### Option 2: Manual Web Service on Render
+1. Click **New + -> Web Service** and connect your GitHub repository.
+2. Choose **Language: Docker** (uses the root [`Dockerfile`](Dockerfile) automatically, listening on `$PORT`).
+3. Set environment variables (optional if using SQLite, or attach a Render PostgreSQL `DATABASE_URL` and set `JWT_SECRET_KEY`).
+4. Once deployed, your live SPA, REST API (`/api/*`), and Swagger docs (`/docs`) are served from the same Render HTTPS URL.
+
+---
+
 ## Screenshots
 
 ### 1. Sign In & Registration
@@ -151,8 +169,8 @@ Visit `http://localhost:5173/` (Vite proxies `/api/*` requests directly to `http
 ## Test Report
 
 ### Backend Suite (`pytest --cov=app --cov-report=term-missing`)
-- **Result**: **30 passed, 0 failed** (in 20.93s)
-- **Statement Coverage**: **96%** (555 statements, 20 missed)
+- **Result**: **32 passed, 0 failed** (in 17.15s)
+- **Statement Coverage**: **96%** (589 statements, 23 missed)
 - **Database Isolation**: Each test runs against an isolated file-backed SQLite database (`tmp_path / "test_events.db"`), never an in-memory database.
 
 ```text
@@ -160,9 +178,9 @@ Name                              Stmts   Miss  Cover
 -----------------------------------------------------
 app/__init__.py                       0      0   100%
 app/config.py                        16      0   100%
-app/database.py                      15      4    73%
+app/database.py                      24      5    79%
 app/dependencies.py                  27      3    89%
-app/main.py                          36      5    86%
+app/main.py                          61      7    89%
 app/models.py                        45      1    98%
 app/routers/__init__.py               0      0   100%
 app/routers/auth.py                  17      0   100%
@@ -176,7 +194,7 @@ app/services/auth_service.py         23      0   100%
 app/services/booking_service.py      46      2    96%
 app/services/event_service.py       111      4    96%
 -----------------------------------------------------
-TOTAL                               555     20    96%
+TOTAL                               589     23    96%
 ```
 
 ### Frontend Suite (`npm test` via Vitest + React Testing Library)
