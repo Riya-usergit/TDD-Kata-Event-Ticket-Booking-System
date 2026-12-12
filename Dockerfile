@@ -6,17 +6,18 @@ RUN npm ci
 COPY frontend/ ./
 RUN npm run build
 
-# Stage 2: FastAPI backend serving API + built SPA
-FROM python:3.13-slim AS runtime
-ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1
-
+# Stage 2: Build Spring Boot JAR with embedded SPA static assets
+FROM maven:3.9.9-eclipse-temurin-21-alpine AS backend-builder
 WORKDIR /app/backend
-COPY backend/requirements.txt ./requirements.txt
-RUN pip install --no-cache-dir -r requirements.txt
+COPY backend/pom.xml ./
+RUN mvn -B dependency:go-offline
+COPY backend/src ./src
+COPY --from=frontend-builder /app/frontend/dist ./src/main/resources/static
+RUN mvn -B package -DskipTests
 
-COPY backend/app ./app
-COPY --from=frontend-builder /app/frontend/dist ./static
-
+# Stage 3: Minimal JRE 21 runtime
+FROM eclipse-temurin:21-jre-alpine AS runtime
+WORKDIR /app
+COPY --from=backend-builder /app/backend/target/event-booking-api-1.0.0.jar ./app.jar
 EXPOSE 8000
-CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
+CMD ["sh", "-c", "java -jar app.jar --server.port=${PORT:-8000}"]

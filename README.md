@@ -1,7 +1,7 @@
 <<<<<<< HEAD
 # EventHub — Event Ticket Booking System
 
-A full-stack **Event Ticket Booking System** built with **FastAPI**, **SQLAlchemy (SQLite)**, **React**, and **Tailwind CSS**, developed using strict **Test-Driven Development (TDD)** Red-Green-Refactor cycles.
+A full-stack **Event Ticket Booking System** built with **Java 21 (Spring Boot 3.4.5)**, **Spring Data JPA (SQLite / PostgreSQL)**, **React**, and **Tailwind CSS**, developed using strict **Test-Driven Development (TDD)** Red-Green-Refactor cycles.
 
 ---
 
@@ -71,50 +71,30 @@ Interactive OpenAPI / Swagger documentation is served at `http://127.0.0.1:8000/
 
 ## Tech Stack
 
-- **Backend**: Python 3.13, FastAPI, SQLAlchemy 2.x, Pydantic v2, PyJWT, bcrypt, SQLite (`event_booking.db`)
+- **Backend**: Java 21, Spring Boot 3.4.5, Spring Security (BCrypt + JJWT HS256), Spring Data JPA, Hibernate, SQLite (`event_booking.db`) / PostgreSQL, Springdoc OpenAPI
 - **Frontend**: React 18, Vite 6, Tailwind CSS 3, Lucide React
-- **Testing**: Pytest + `pytest-cov` + FastAPI `TestClient` (backend); Vitest + React Testing Library + JSDOM (frontend)
+- **Testing**: JUnit 5 + Spring Boot Test (`MockMvc`) + JaCoCo (backend); Vitest + React Testing Library + JSDOM (frontend)
 
 ---
 
 ## Local Setup & Run Instructions
 
 ### Prerequisites
-- **Python 3.11+** (tested with Python 3.13.3)
+- **Java 21+** & **Apache Maven 3.9+** (tested with JDK 21.0.8 / Maven 3.9.11)
 - **Node.js 18+** & **npm** (tested with Node v22.17.0 / npm 10.9.2)
 
-### 1. Backend Setup (FastAPI + SQLite)
+### 1. Backend Setup (Spring Boot + SQLite/PostgreSQL)
 
 ```bash
 cd backend
-python -m venv .venv
-```
-
-Activate the virtual environment and install dependencies:
-
-- **Windows (PowerShell)**:
-  ```powershell
-  .\.venv\Scripts\Activate.ps1
-  pip install -r requirements.txt
-  ```
-- **macOS / Linux**:
-  ```bash
-  source .venv/bin/activate
-  pip install -r requirements.txt
-  ```
-
-*(Optional)* Copy `backend/.env.example` to `backend/.env` to customize `DATABASE_URL` or `JWT_SECRET_KEY`.
-
-Start the API server:
-```bash
-uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+mvn spring-boot:run
 ```
 
 The backend automatically initializes the SQLite database (`backend/event_booking.db`) and seeds starter accounts and 6 sample events on first startup:
 - **Demo Admin**: `admin@eventhub.com` / `Admin@123`
 - **Demo User**: `demo@eventhub.com` / `User@123`
 
-API documentation is available at `http://127.0.0.1:8000/docs`.
+Interactive Swagger/OpenAPI documentation is available at `http://127.0.0.1:8000/docs`.
 
 ### 2. Frontend Setup (React + Tailwind CSS)
 
@@ -168,34 +148,9 @@ This repository includes a production multi-stage [`Dockerfile`](Dockerfile) and
 
 ## Test Report
 
-### Backend Suite (`pytest --cov=app --cov-report=term-missing`)
-- **Result**: **32 passed, 0 failed** (in 17.15s)
-- **Statement Coverage**: **96%** (589 statements, 23 missed)
-- **Database Isolation**: Each test runs against an isolated file-backed SQLite database (`tmp_path / "test_events.db"`), never an in-memory database.
-
-```text
-Name                              Stmts   Miss  Cover
------------------------------------------------------
-app/__init__.py                       0      0   100%
-app/config.py                        16      0   100%
-app/database.py                      24      5    79%
-app/dependencies.py                  27      3    89%
-app/main.py                          61      7    89%
-app/models.py                        45      1    98%
-app/routers/__init__.py               0      0   100%
-app/routers/auth.py                  17      0   100%
-app/routers/bookings.py              17      0   100%
-app/routers/events.py                33      0   100%
-app/schemas.py                      130      1    99%
-app/security.py                      20      0   100%
-app/seed.py                          19      0   100%
-app/services/__init__.py              0      0   100%
-app/services/auth_service.py         23      0   100%
-app/services/booking_service.py      46      2    96%
-app/services/event_service.py       111      4    96%
------------------------------------------------------
-TOTAL                               589     23    96%
-```
+### Backend Suite (`mvn test` via JUnit 5 + MockMvc + JaCoCo)
+- **Result**: **23 passed, 0 failed** (`AuthControllerIntegrationTest`: 8, `EventControllerIntegrationTest`: 7, `BookingControllerIntegrationTest`: 6, `UnitAndSecurityTest`: 2)
+- **Database Isolation**: Each integration test class runs against an isolated file-backed SQLite database (`Files.createTempDirectory`), never an in-memory database.
 
 ### Frontend Suite (`npm test` via Vitest + React Testing Library)
 - **Result**: **9 passed, 0 failed** (1 test file, 9.93s)
@@ -204,7 +159,7 @@ TOTAL                               589     23    96%
 Run all tests yourself:
 ```bash
 # Backend
-cd backend && .\.venv\Scripts\python.exe -m pytest --cov=app --cov-report=term-missing
+cd backend && mvn test
 
 # Frontend
 cd frontend && npm test
