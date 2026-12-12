@@ -4,6 +4,7 @@ import com.eventhub.dto.EventDtos.EventCreateRequest;
 import com.eventhub.dto.EventDtos.EventUpdateRequest;
 import com.eventhub.entity.Event;
 import com.eventhub.exception.ApiException;
+import com.eventhub.repository.BookingRepository;
 import com.eventhub.repository.EventRepository;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.domain.Sort;
@@ -26,9 +27,11 @@ public class EventService {
 
     private static final SecureRandom RANDOM = new SecureRandom();
     private final EventRepository eventRepository;
+    private final BookingRepository bookingRepository;
 
-    public EventService(EventRepository eventRepository) {
+    public EventService(EventRepository eventRepository, BookingRepository bookingRepository) {
         this.eventRepository = eventRepository;
+        this.bookingRepository = bookingRepository;
     }
 
     public Event getEventOrThrow(Long eventId) {
@@ -173,6 +176,7 @@ public class EventService {
     @Transactional
     public void deleteEvent(Long eventId) {
         Event event = getEventOrThrow(eventId);
+        bookingRepository.deleteByEventId(eventId);
         eventRepository.delete(event);
     }
 
