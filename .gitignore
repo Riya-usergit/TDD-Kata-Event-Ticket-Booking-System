@@ -1,4 +1,10 @@
-# Python
+# Java / Maven
+backend/target/
+*.jar
+*.war
+*.class
+
+# Python (legacy)
 __pycache__/
 *.py[cod]
 *$py.class
